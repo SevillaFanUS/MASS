@@ -605,10 +605,15 @@ def lan_address():
     return socket.gethostname().split('.')[0] + '.local'
 
 
+LAN_MODE = False   # set by --lan: serve the full app to private-network addresses too
+
+
 def is_local(addr):
     try:
         ip = ipaddress.ip_address(addr)
-        return ip.is_loopback or (ip.version == 6 and ip.ipv4_mapped and ip.ipv4_mapped.is_loopback)
+        if ip.is_loopback or (ip.version == 6 and ip.ipv4_mapped and ip.ipv4_mapped.is_loopback):
+            return True
+        return LAN_MODE and (ip.is_private or (ip.version == 6 and ip.ipv4_mapped and ip.ipv4_mapped.is_private))
     except ValueError:
         return False
 
@@ -834,11 +839,13 @@ def main():
     ap = argparse.ArgumentParser(description='MASS server')
     ap.add_argument('port', nargs='?', type=int, default=8000)
     ap.add_argument('--local-only', action='store_true', help='only this computer (no phone setup)')
+    ap.add_argument('--lan', action='store_true', help='serve the full app to other computers on the local network')
     ap.add_argument('--settings', default=str(ROOT / 'settings.json'), help='where to keep the settings')
     ap.add_argument('--reset-pin', action='store_true', help='remove the settings PIN and exit')
     ap.add_argument('--selftest', action='store_true', help='start once, answer a request, and exit (used before an update)')
     ap.add_argument('--auto-updates', choices=('on', 'off'), help='install updates by themselves overnight (MASS, Raspberry Pi OS, the player), and exit')
     a = ap.parse_args()
+    global LAN_MODE; LAN_MODE = a.lan
     if a.selftest: return selftest(a.settings)
     store = Store(a.settings)
     DIAG['path'] = pathlib.Path(store.path).with_name('diag.log')

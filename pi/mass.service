@@ -4,7 +4,7 @@ Description=MASS (Music Assistant Shelf Selector) server
 
 [Service]
 WorkingDirectory=@MASS_DIR@
-ExecStart=/usr/bin/python3 @MASS_DIR@/serve.py
+ExecStart=/usr/bin/python3 @MASS_DIR@/serve.py --lan
 Restart=on-failure
 RestartSec=3
 
