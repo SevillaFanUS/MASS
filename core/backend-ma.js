@@ -273,14 +273,9 @@ export class MABackend {
   async loadChildren(item) {
     const id = { item_id: item.itemId, provider_instance_id_or_domain: item.provider };
     if (item.kind === 'album') {
-      // Music Assistant lists an album by asking each service it is on (kept for 15 minutes). For an album on a
-      // streaming service, ask for the tracks already in the library first: that doesn't touch the service, so
-      // an album whose tracks are imported opens at once even while the service is limiting Music Assistant
-      let r = null;
-      if ((item.sources || []).some(d => !isOwnSource(d))) {
-        try { r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: true }, 15000); } catch (e) { r = null; }
-      }
-      if (!r || !r.length) r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: false }, 300000);
+      // Fetch all tracks for the album from Music Assistant (in_library_only: false ensures the full track
+      // listing is returned, not just tracks explicitly added to the library).
+      const r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: false }, 300000);
       item.children = (r || []).slice().sort((x, y) => (x.disc_number || 0) - (y.disc_number || 0) || (x.track_number || 0) - (y.track_number || 0))
         .map(t => ({ title: t.name || 'Track', dur: Math.round(t.duration || 0), uri: t.uri }));
       // the tracks say which copy Music Assistant will play (they carry the formats the album often doesn't)

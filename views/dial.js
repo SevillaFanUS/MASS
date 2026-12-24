@@ -346,7 +346,7 @@ export class DialView {
   }
   key(e) {
     if (!this.items.length) return;
-    if (e.key === ' ') { e.preventDefault(); const t = this.tunedIdx(); if (t >= 0 && player.playing) this.ctx.act(() => stop()); else if (this.lock >= 0) this.tune(this.lock); }
+    if (e.key === ' ' || e.key === 'MediaPlayPause') { e.preventDefault(); const t = this.tunedIdx(); if (t >= 0 && player.playing) this.ctx.act(() => stop()); else if (this.lock >= 0) this.tune(this.lock); }
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       this.user = true; const f = FMIN + this.scroll.scrollLeft / PPM, d = e.key === 'ArrowRight' ? 1 : -1;
       const nx = this.items.filter(s => d > 0 ? s.freq > f + 0.05 : s.freq < f - 0.05).sort((a, b) => d * (a.freq - b.freq))[0];

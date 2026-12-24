@@ -627,7 +627,8 @@ export class DeckView {
   }
   key(e) {
     const isPlay = this.open >= 0 && this.open === this.playIdx();
-    if (e.key === ' ') { e.preventDefault(); if (this.open >= 0) this.ctx.act(() => isPlay ? toggle() : play(this.items[this.open])); }
+    const playOrToggle = () => isPlay ? toggle() : (this.open >= 0 ? play(this.items[this.open]) : null);
+    if (e.key === ' ' || e.key === 'MediaPlayPause') { e.preventDefault(); if (this.open >= 0 || e.key === 'MediaPlayPause') this.ctx.act(playOrToggle); }
     else if (e.key === 'ArrowRight' && isPlay) this.ctx.act(next);
     else if (e.key === 'ArrowLeft' && isPlay) this.ctx.act(prev);
     else if (e.key === 'Escape') this.eject();

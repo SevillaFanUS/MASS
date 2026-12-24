@@ -14,7 +14,7 @@ import { VERSION } from '../core/version.js';
 import qrcode from '../vendor/qrcode.js';
 
 const HOLD_MS = 700, IDLE_CLOSE_MS = 120000;
-const TABS = [['player', 'Player'], ['sections', 'Sections'], ['radio', 'Radio keys'], ['phone', 'Phone setup'], ['about', 'About']];
+const TABS = [['player', 'Player'], ['sections', 'Sections'], ['radio', 'Radio keys'], ['connection', 'Connection'], ['about', 'About']];
 
 // a QR code as an SVG (dark on light, with a quiet zone, as phone cameras like it)
 export function qrSVG(text, px = 360) {
@@ -88,7 +88,7 @@ export class SettingsPanel {
     this.root.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     const body = this.root.querySelector('.st-body');
     body.innerHTML = this['tab_' + this.tab]();
-    if (this.tab === 'phone') this.loadCode();
+    if (this.tab === 'connection') this.loadCode();
     if (this.tab === 'about') this.loadUpdate();
   }
   // MASS's own updates, on the About tab (updates.py): what's new, update on a tap, go back
@@ -198,12 +198,34 @@ export class SettingsPanel {
       <button class="st-btn" data-clear="all">Clear all keys</button></div></div>`;
   }
 
-  tab_phone() {
+  tab_connection() {
     if (!config.hasServer) return this.needsServer();
-    return `<div class="st-phone"><div class="st-qr"></div><div><h3>Set up on your phone</h3>
-      <ol><li>Join the same Wi-Fi as this display.</li><li>Scan the code with the camera.</li>
-      <li>Paste your Music Assistant address and token, choose the players this display may use, and set a PIN if you like.</li></ol>
-      <p class="st-url"></p><p class="st-note">The code works for 30 minutes, and only from your network.</p></div></div>`;
+    const ma = (config.settings || {}).ma || {};
+    const tokenSaved = !!ma.token;
+    return `<div class="st-cols">
+      <div>
+        <h3>Music Assistant</h3>
+        <div class="st-fields">
+          <label class="st-field"><span>Server address</span>
+            <input class="st-input" id="st-server" type="url" placeholder="http://homeassistant.local:8095"
+              value="${esc(ma.server || '')}" autocomplete="off" spellcheck="false"></label>
+          <label class="st-field"><span>Long-lived access token</span>
+            <input class="st-input" id="st-token" type="password"
+              placeholder="${tokenSaved ? 'Token is saved — paste a new one to replace it' : 'Paste your token here'}"
+              autocomplete="new-password" spellcheck="false"></label>
+          <div class="st-field-actions">
+            <button class="st-btn" data-act="save-connection">Save</button>
+          </div>
+        </div>
+        <p class="st-note">In Music Assistant, go to your profile → Security → Long-lived access tokens to create a token.</p>
+      </div>
+      <div>
+        <h3>Set up from your phone</h3>
+        <p class="st-note">Scan this code on your phone to configure MASS from there instead.</p>
+        <div class="st-qr" style="margin-top:22px"></div>
+        <p class="st-url"></p>
+      </div>
+    </div>`;
   }
   async loadCode() {
     clearTimeout(this.codeT);
@@ -278,6 +300,17 @@ export class SettingsPanel {
       if (u.error) app.toast(u.error);
       return this.loadUpdate(u);
     }
+    if (t.dataset.act === 'save-connection') {
+      const server = this.root.querySelector('#st-server').value.trim();
+      const token = this.root.querySelector('#st-token').value.trim();
+      if (!server) { app.toast('Enter the Music Assistant server address'); return; }
+      const patch = { ma: { server } };
+      if (token) patch.ma.token = token;
+      await app.act(() => saveSettings(patch));
+      app.applySettings();
+      app.toast(token ? 'Connection saved' : 'Server address saved');
+      return this.render();
+    }
     if (t.dataset.tab) { this.tab = t.dataset.tab; return this.render(); }
     if (t.dataset.player) {
       const id = t.dataset.player;
@@ -317,22 +350,65 @@ export class SettingsPanel {
   refresh() { if (this.openNow && this.root.querySelector('.st-body') && this.tab !== 'phone') this.render(); }
 }
 
-// First start with nothing set up: a full-screen QR code for the phone setup. Reloads once it's done.
+// First start with nothing set up: a form to enter the MA connection. Reloads once configured.
 export async function showFirstRun(stage) {
   const el = document.createElement('div');
   el.className = 'st on first';
-  el.innerHTML = `<div class="st-phone"><img class="st-biglogo" src="assets/mass-logo.svg" alt="MASS: Music Assistant Shelf Selector"><div class="st-qr"></div><div>
-    <h1>Set up MASS</h1>
-    <ol><li>On your phone, join the same Wi-Fi as this display.</li><li>Scan the code with the camera.</li>
-    <li>Paste your Music Assistant address and token. This display carries on by itself when it's done.</li></ol>
-    <p class="st-url"></p><p class="st-note">The code works for 30 minutes and is replaced before then. Only devices on your network can use it.</p></div></div>`;
+  el.innerHTML = `<div class="st-firstrun">
+    <img class="st-biglogo" src="assets/mass-logo.svg" alt="MASS: Music Assistant Shelf Selector">
+    <div class="st-firstbody">
+      <h1>Set up MASS</h1>
+      <div class="st-fields">
+        <label class="st-field"><span>Music Assistant server address</span>
+          <input class="st-input" id="fr-server" type="url" placeholder="http://homeassistant.local:8095"
+            autocomplete="off" spellcheck="false"></label>
+        <label class="st-field"><span>Long-lived access token</span>
+          <input class="st-input" id="fr-token" type="password" placeholder="Paste your token here"
+            autocomplete="new-password" spellcheck="false"></label>
+        <div class="st-field-actions">
+          <button class="st-btn fr-save">Connect</button>
+        </div>
+        <p class="st-note fr-err" style="display:none;color:#f0a93e"></p>
+      </div>
+      <p class="st-note">In Music Assistant, go to your profile → Security → Long-lived access tokens to create a token.</p>
+      <details class="st-phone-alt">
+        <summary>Set up from your phone instead</summary>
+        <div class="st-phone" style="margin-top:28px">
+          <div class="st-qr"></div>
+          <div>
+            <ol><li>Join the same Wi-Fi as this display.</li><li>Scan the code with the camera.</li>
+            <li>Paste your Music Assistant address and token.</li></ol>
+            <p class="st-url"></p>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>`;
   stage.appendChild(el);
-  const code = async () => {
-    try { const c = await newSetupCode(); el.querySelector('.st-qr').innerHTML = qrSVG(c.url, 440); el.querySelector('.st-url').textContent = c.url; }
+
+  el.querySelector('.fr-save').addEventListener('click', async () => {
+    const server = el.querySelector('#fr-server').value.trim();
+    const token = el.querySelector('#fr-token').value.trim();
+    const errEl = el.querySelector('.fr-err');
+    if (!server) { errEl.textContent = 'Enter the Music Assistant server address.'; errEl.style.display = ''; return; }
+    if (!token) { errEl.textContent = 'Paste your Music Assistant token.'; errEl.style.display = ''; return; }
+    errEl.style.display = 'none';
+    const btn = el.querySelector('.fr-save');
+    btn.disabled = true; btn.textContent = 'Connecting…';
+    try {
+      const s = await saveSettings({ ma: { server, token } });
+      if (s.configured) location.reload();
+      else { errEl.textContent = "Saved, but couldn't connect to Music Assistant. Check the address and token."; errEl.style.display = ''; }
+    } catch (e) { errEl.textContent = e.message || 'Could not save.'; errEl.style.display = ''; }
+    btn.disabled = false; btn.textContent = 'Connect';
+  });
+
+  const loadCode = async () => {
+    try { const c = await newSetupCode(); el.querySelector('.st-qr').innerHTML = qrSVG(c.url, 380); el.querySelector('.st-url').textContent = c.url; }
     catch (e) { el.querySelector('.st-url').textContent = 'Could not make a setup code: ' + e.message; }
   };
-  await code();
-  setInterval(code, 25 * 60000);
+  el.querySelector('.st-phone-alt').addEventListener('toggle', () => { if (!el.querySelector('.st-qr svg')) loadCode(); });
+
   const rev0 = config.settings.rev;
   setInterval(async () => {
     try {

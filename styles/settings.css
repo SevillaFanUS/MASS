@@ -47,6 +47,25 @@
 .st-chips button{height:60px;min-width:110px;padding:0 22px;border-radius:30px;border:1px solid #4a4239;font-size:22px;color:#c9c0b4}
 .st-chips button.on{background:#f0a93e;border-color:#f0a93e;color:#12100d;font-weight:700}
 
+/* connection form: server address + token inputs */
+.st-fields{display:flex;flex-direction:column;gap:22px;max-width:680px}
+.st-field{display:flex;flex-direction:column;gap:9px}
+.st-field>span{font-family:var(--mono);font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.st-input{height:62px;padding:0 20px;border-radius:14px;background:#17140f;border:1px solid #4a4239;font-size:21px;color:var(--ink);width:100%;font-family:inherit}
+.st-input:focus{outline:none;border-color:#f0a93e}
+.st-input::placeholder{color:#3a3228}
+.st-field-actions{display:flex;gap:14px;margin-top:4px}
+
+/* first-run setup screen with form */
+.st-firstrun{display:flex;gap:80px;align-items:flex-start;padding:60px 72px}
+.st-firstbody{flex:1;min-width:0;max-width:760px}
+.st-firstbody h1{font-family:var(--display);font-weight:700;font-size:56px;margin:0 0 32px}
+.st-firstbody .st-fields{margin-bottom:24px}
+.st-phone-alt{margin-top:36px}
+.st-phone-alt summary{font-family:var(--mono);font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);cursor:pointer;user-select:none}
+.st-phone-alt summary:hover{color:var(--ink)}
+.st-phone-alt[open] summary{color:var(--ink)}
+
 /* the QR code for the phone setup */
 .st-phone{display:flex;gap:64px;align-items:center}
 .st-qr{flex:none;min-width:380px;min-height:380px;display:grid;place-items:center;border-radius:18px;overflow:hidden;color:var(--mute)}

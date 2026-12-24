@@ -35,6 +35,7 @@ export class ShelfView {
     this.items = []; this.books = []; this.index = new Map();
     this.open = -1; this.children = []; this.el = null; this.anim = 0;
     this.drag = null; this.suppressClick = false; this.seekT = 0; this.stopCoast = () => false;
+    this.cursor = -1; this.trackCursor = -1;
     this.palQueue = []; this.palBg = []; this.palActive = 0; this.activeL = '';
     this.fitNow = []; this.fitBg = []; this.fitT = 0;
 
@@ -400,6 +401,7 @@ export class ShelfView {
   async openItem(i) {
     this.ctx.touch();
     if (this.open === i || !this.items[i]) return;
+    this.cursor = i; this.trackCursor = -1;
     const a = this.items[i], tok = this.openToken = (this.openToken || 0) + 1;
     // a streaming service can keep Music Assistant waiting for minutes: open after a moment anyway,
     // and fill the list in when it comes
@@ -687,12 +689,58 @@ export class ShelfView {
     }, true);
   }
   key(e) {
-    if (this.open < 0) return;
     const isPlay = this.open === this.playIdx();
-    if (e.key === ' ') { e.preventDefault(); this.ctx.act(() => isPlay ? toggle() : this.playOpen()); }
-    else if (e.key === 'ArrowRight' && isPlay) this.ctx.act(next);
-    else if (e.key === 'ArrowLeft' && isPlay) this.ctx.act(prev);
-    else if (e.key === 'Escape') this.shelve();
+    const playOrToggle = () => isPlay ? toggle() : this.playOpen();
+    if (e.key === 'MediaPlayPause') { e.preventDefault(); this.ctx.act(playOrToggle); return; }
+    if (this.open >= 0) {
+      if (e.key === ' ') { e.preventDefault(); this.ctx.act(playOrToggle); }
+      else if (e.key === 'Enter') { e.preventDefault();
+        if (this.trackCursor >= 0) { const k = this.trackCursor; this.ctx.act(() => isPlay ? jump(k) : this.playOpen(k)); }
+        else this.ctx.act(playOrToggle); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); if (isPlay) this.ctx.act(next); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); if (isPlay) this.ctx.act(prev); else this.shelve(); }
+      else if (e.key === 'ArrowUp') this.moveCursorTrack(-1, e);
+      else if (e.key === 'ArrowDown') this.moveCursorTrack(1, e);
+      else if (e.key === 'Escape') { e.preventDefault(); this.shelve(); }
+    } else {
+      if (e.key === 'ArrowRight') this.moveCursor(1, e);
+      else if (e.key === 'ArrowLeft') this.moveCursor(-1, e);
+      else if (e.key === 'Enter') { e.preventDefault();
+        if (this.cursor >= 0) this.openItem(this.cursor); else if (player.item) this.ctx.act(() => toggle()); }
+      else if (e.key === ' ') { e.preventDefault(); this.ctx.act(() => toggle()); }
+    }
+  }
+
+  moveCursor(delta, e) {
+    e.preventDefault();
+    const n = this.items.length; if (!n) return;
+    this.ctx.touch();
+    if (this.cursor < 0) this.cursor = delta > 0 ? 0 : n - 1;
+    else this.cursor = Math.max(0, Math.min(n - 1, this.cursor + delta));
+    this.applyCursor();
+  }
+
+  applyCursor() {
+    const i = this.cursor;
+    this.books.forEach((b, j) => b.classList.toggle('kbd-focus', j === i));
+    if (i < 0 || !this.books[i]) return;
+    const left = this.finalLeft(i, this.open);
+    const right = left + this.items[i]._w;
+    const viewLeft = this.root.scrollLeft;
+    const viewRight = viewLeft + (this.root.clientWidth || 2560);
+    if (left < viewLeft + 60) this.scrollToX(Math.max(0, left - 100), 200);
+    else if (right > viewRight - 60) this.scrollToX(left - 100, 200);
+  }
+
+  moveCursorTrack(delta, e) {
+    e.preventDefault();
+    if (!this.el) return;
+    const rows = this.el.rows; if (!rows.length) return;
+    this.ctx.touch();
+    if (this.trackCursor < 0) this.trackCursor = delta > 0 ? 0 : rows.length - 1;
+    else this.trackCursor = Math.max(0, Math.min(rows.length - 1, this.trackCursor + delta));
+    rows.forEach((r, j) => r.classList.toggle('kbd-focus', j === this.trackCursor));
+    rows[this.trackCursor]?.scrollIntoView({ block: 'nearest' });
   }
 
   // for the console helper

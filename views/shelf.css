@@ -20,6 +20,8 @@
   background:linear-gradient(90deg,rgba(255,255,255,.1),rgba(255,255,255,0) 20%,rgba(255,255,255,0) 78%,rgba(0,0,0,.22))}
 .spine.topbar::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--sac)}
 .book:not(.open):active .spine{translate:0 -12px}
+.book.kbd-focus:not(.open) .spine{translate:0 -18px;box-shadow:inset 3px 0 0 rgba(255,255,255,.14),inset -3px 0 0 rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.55),0 0 0 4px var(--sac,#f0a93e)}
+.row.kbd-focus{background:rgba(240,169,62,.18);border-radius:6px;color:var(--ink)}
 .s-logo{flex:none;height:52px;display:grid;place-items:center;color:var(--sac)}
 .s-logo svg{width:26px;height:26px}
 .s-body{flex:1 1 0;height:0;min-height:0;overflow:hidden;display:flex;justify-content:center;padding:4px 0 8px}
