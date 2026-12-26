@@ -645,7 +645,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def end_headers(self):
         if not getattr(self, '_api', False):
-            self.send_header('Cache-Control', 'no-cache')   # may keep a copy, but must ask first whether it changed
+            path = getattr(self, 'path', '')
+            if any(path.endswith(ext) for ext in ('.js', '.css', '.woff2', '.woff', '.ttf', '.png', '.jpg', '.webp', '.svg', '.ico')):
+                self.send_header('Cache-Control', 'max-age=3600')  # static assets: cache 1hr, re-check on update
+            else:
+                self.send_header('Cache-Control', 'no-cache')   # HTML + API: always revalidate
         super().end_headers()
 
     def log_message(self, fmt, *args):   # quiet: only errors
