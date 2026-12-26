@@ -1,8 +1,0 @@
-net.chrislail.mass.app-pngs-0 C:\Work\MASS\firetv\app\build\generated\res\pngs\debug
-net.chrislail.mass.app-resValues-1 C:\Work\MASS\firetv\app\build\generated\res\resValues\debug
-net.chrislail.mass.app-updated_navigation_xml-2 C:\Work\MASS\firetv\app\build\generated\updated_navigation_xml\debug
-net.chrislail.mass.app-packageDebugResources-3 C:\Work\MASS\firetv\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
-net.chrislail.mass.app-packageDebugResources-4 C:\Work\MASS\firetv\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
-net.chrislail.mass.app-debug-5 C:\Work\MASS\firetv\app\build\intermediates\merged_res\debug\mergeDebugResources
-net.chrislail.mass.app-debug-6 C:\Work\MASS\firetv\app\src\debug\res
-net.chrislail.mass.app-main-7 C:\Work\MASS\firetv\app\src\main\res
