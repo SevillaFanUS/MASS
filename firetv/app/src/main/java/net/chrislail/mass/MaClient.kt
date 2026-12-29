@@ -137,7 +137,13 @@ class MaClient(
                 val merged = JSONObject().put("_list", JSONArray(acc))
                 deferred.complete(merged)
             } else {
-                deferred.complete(if (m.isNull("result")) null else m.optJSONObject("result") ?: JSONObject().put("_raw", m.opt("result")))
+                val result = m.opt("result")
+                deferred.complete(when {
+                    m.isNull("result") -> null
+                    result is JSONArray -> JSONObject().put("_list", result)
+                    result is JSONObject -> result
+                    else -> null
+                })
             }
         }
     }
@@ -350,9 +356,10 @@ class MaClient(
         val trackTitle = mi.optString("name").ifEmpty { cur?.optString("name") ?: "" }
         val album = mi.optJSONObject("album")
         val itemTitle = album?.optString("name") ?: ""
+        val itemUri = album?.optString("uri")?.ifEmpty { null } ?: mi.optString("uri")
         playerState = PlayerState(playing = playing, elapsed = elapsed,
             duration = cur?.optDouble("duration", 0.0) ?: 0.0,
-            trackTitle = trackTitle, itemTitle = itemTitle,
+            trackTitle = trackTitle, itemTitle = itemTitle, itemUri = itemUri,
             shuffled = q.optBoolean("shuffle_enabled"), available = available)
         onPlayerState(playerState)
     }

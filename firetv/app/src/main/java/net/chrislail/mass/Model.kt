@@ -35,6 +35,7 @@ data class PlayerState(
     val duration: Double = 0.0,
     val trackTitle: String = "",
     val itemTitle: String = "",
+    val itemUri: String = "",
     val shuffled: Boolean = false,
     val available: Boolean = false
 )

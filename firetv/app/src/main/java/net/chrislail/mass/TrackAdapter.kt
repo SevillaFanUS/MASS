@@ -13,9 +13,13 @@ class TrackAdapter(
     var tracks: List<Track> = emptyList()
         set(v) { field = v; notifyDataSetChanged() }
 
+    var playingUri: String? = null
+        set(v) { field = v; notifyDataSetChanged() }
+
     inner class VH(view: View) : RecyclerView.ViewHolder(view) {
+        val n: TextView = view.findViewById(R.id.track_n)
         val title: TextView = view.findViewById(R.id.track_title)
-        val meta: TextView = view.findViewById(R.id.track_meta)
+        val duration: TextView = view.findViewById(R.id.track_duration)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -27,12 +31,27 @@ class TrackAdapter(
 
     override fun onBindViewHolder(h: VH, pos: Int) {
         val t = tracks[pos]
-        h.title.text = if (t.n != null) "${t.n}. ${t.title}" else t.title
-        val dur = if (t.dur > 0) formatDur(t.dur) else ""
-        h.meta.text = if (t.artist.isNotEmpty()) "${t.artist}  $dur".trim() else dur
+        val isPlaying = t.uri.isNotEmpty() && t.uri == playingUri
+        h.n.text = t.n?.toString() ?: ""
+        h.title.text = t.title
+        h.duration.text = if (t.dur > 0) formatDur(t.dur) else ""
+
+        if (isPlaying) {
+            h.title.setTextColor(0xFFf0a93e.toInt())
+            h.title.paint.isFakeBoldText = true
+            h.n.setTextColor(0xFFf0a93e.toInt())
+        } else {
+            h.title.setTextColor(0xFFbdb4a8.toInt())
+            h.title.paint.isFakeBoldText = false
+            h.n.setTextColor(0xFF8f867a.toInt())
+        }
+
         h.itemView.isFocusable = true
         h.itemView.isFocusableInTouchMode = true
         h.itemView.setOnClickListener { onSelect(t) }
+        h.itemView.setOnFocusChangeListener { v, hasFocus ->
+            v.setBackgroundColor(if (hasFocus) 0xFF1e1a16.toInt() else android.graphics.Color.TRANSPARENT)
+        }
     }
 
     private fun formatDur(sec: Int): String {
